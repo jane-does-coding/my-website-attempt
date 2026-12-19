@@ -30,7 +30,7 @@ export default function LiveFrame({
 	return (
 		<div
 			ref={box}
-			className="group relative aspect-[16/10] overflow-hidden rounded-[0.5vw] border border-ink/25 bg-[#fdfcf9]"
+			className="group relative aspect-[16/10] overflow-hidden bg-white"
 		>
 			{live ? (
 				<iframe
@@ -46,11 +46,11 @@ export default function LiveFrame({
 					className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
 				/>
 			)}
-			<div className="absolute right-[1.2vh] top-[1.2vh] flex gap-[0.8vh] text-[3.6vw] md:text-[0.95vw]">
+			<div className="absolute right-[1.2vh] top-[1.2vh] flex gap-[0.8vh] ">
 				<button
 					type="button"
 					onClick={() => setLive(!live)}
-					className="rounded-full border border-ink bg-[#fdfcf9] px-[1.4vh] py-[0.6vh] text-ink transition-colors hover:bg-ink hover:text-[#fdfcf9]"
+					className="pill text-[clamp(12px,0.85vw,15px)] font-medium"
 				>
 					{live ? "Close preview" : "Try it live"}
 				</button>
@@ -58,7 +58,7 @@ export default function LiveFrame({
 					href={src}
 					target="_blank"
 					rel="noreferrer"
-					className="rounded-full border border-ink bg-[#fdfcf9] px-[1.4vh] py-[0.6vh] text-ink transition-colors hover:bg-ink hover:text-[#fdfcf9]"
+					className="pill text-[clamp(12px,0.85vw,15px)] font-medium"
 				>
 					Open ↗
 				</a>

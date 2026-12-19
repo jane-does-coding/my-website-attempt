@@ -1,20 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Newsreader } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
-
-const bricolage = Bricolage_Grotesque({
-	subsets: ["latin"],
-	axes: ["opsz", "wdth"],
-	variable: "--font-bricolage",
-});
-
-const newsreader = Newsreader({
-	subsets: ["latin"],
-	style: ["normal", "italic"],
-	axes: ["opsz"],
-	variable: "--font-newsreader",
-});
 
 export const metadata: Metadata = {
 	title: "Jenny Simaka",
@@ -31,7 +17,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
 	width: "device-width",
 	initialScale: 1,
-	themeColor: "#f5f4f0",
 };
 
 export default function RootLayout({
@@ -40,7 +25,7 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang="en" className={`${bricolage.variable} ${newsreader.variable}`}>
+		<html lang="en">
 			<body>
 				{children}
 				<Analytics />
