@@ -3,7 +3,7 @@ import Link from "next/link";
 /** `on` is the page it is on: the museum, the simple site or the side explorations. */
 const Header = ({ on }: { on: "museum" | "simple" | "side" }) => {
 	const home = on === "simple" ? "/simple" : "/";
-	const item = "inked py-2.5 hover:text-wine aria-[current]:text-wine";
+	const item = "inked py-2.5 hover:text-wine";
 	return (
 		<header className="font-title relative z-10 flex flex-col items-start justify-between gap-1.5 px-3 pt-3 text-[17px] leading-tight text-umber md:flex-row md:px-6 md:pt-4 md:text-[20px]">
 			<div className="flex gap-2 md:gap-3">
@@ -38,18 +38,9 @@ const Header = ({ on }: { on: "museum" | "simple" | "side" }) => {
 						Fonts
 					</Link>
 				) : (
-					<>
-						<Link
-							href="/side-explorations"
-							aria-current={on === "side" ? "page" : undefined}
-							className={item}
-						>
-							Side Explorations
-						</Link>
-						<a href="" className={item}>
-							Blog
-						</a>
-					</>
+					<a href="" className={item}>
+						Blog
+					</a>
 				)}
 			</nav>
 		</header>

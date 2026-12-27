@@ -11,7 +11,7 @@ export const ABOUT: Card[] = [
 		title: "Who I am",
 		text: [
 			"I'm Jane, a creative developer, UI/UX designer and engineer in the USA.",
-			"I also make my own fonts. You can try them in Side Explorations.",
+			"I also make my own fonts.",
 		],
 	},
 	{
@@ -32,4 +32,10 @@ export const ABOUT: Card[] = [
 		],
 		link: { text: "See my GitHub", href: "https://github.com/jane-does-coding" },
 	},
+];
+
+export const SOCIALS = [
+	{ name: "LinkedIn", href: "https://www.linkedin.com/in/yevheniia-simaka" },
+	{ name: "GitHub", href: "https://github.com/jane-does-coding" },
+	{ name: "Instagram", href: "" }, // not known yet
 ];

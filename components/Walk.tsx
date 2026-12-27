@@ -3,10 +3,13 @@
 import Image from "next/image";
 import { useEffect, useId, useRef } from "react";
 import type { Item } from "@/app/work";
+import Appear from "@/components/Appear";
 import Doll, { DOLL_HEIGHT, faceDoll, poseDoll, STRIDE } from "@/components/Doll";
 import Garden, { GARDEN, Still } from "@/components/Garden";
 import Frame from "@/components/Frame";
 import MuseumFront from "@/components/MuseumFront";
+import Signpost from "@/components/Signpost";
+import Socials from "@/components/Socials";
 import { art, at, type At, plus, u } from "@/components/place";
 
 /**
@@ -23,6 +26,7 @@ import { art, at, type At, plus, u } from "@/components/place";
 
 const PACE = 1.6; // px walked per px scrolled
 const DOLL = 36; // doll height, in --u
+const SPEED = 66; // how fast the arrow keys walk her, in --u per second
 const PICTURE = 28;
 const BANNER = 24;
 const HANG = 23; // bottom of the pictures above the floor
@@ -652,7 +656,6 @@ const Walk = ({ projects, events, children }: Props) => {
 	const stairsRef = useRef<HTMLDivElement>(null);
 	const upperFloorRef = useRef<HTMLDivElement>(null);
 	const tilesRef = useRef<HTMLDivElement>(null);
-	const signRef = useRef<HTMLAnchorElement>(null);
 	const flipRef = useRef<HTMLButtonElement>(null);
 	const dollRef = useRef<SVGSVGElement>(null);
 	const mirrorRef = useRef<HTMLDivElement>(null);
@@ -673,7 +676,6 @@ const Walk = ({ projects, events, children }: Props) => {
 		const stairs = stairsRef.current!;
 		const upperFloor = upperFloorRef.current!;
 		const tiles = tilesRef.current!;
-		const sign = signRef.current!;
 		const flip = flipRef.current!;
 		const mirror = mirrorRef.current!;
 		const dolls = [dollRef.current!, mirrorDollRef.current!];
@@ -763,10 +765,30 @@ const Walk = ({ projects, events, children }: Props) => {
 		let raf = 0;
 		let last = performance.now();
 		let visible = true;
+		const held: number[] = []; // the arrow keys that are down, the newest last
+		let way = 0; // where they lead: -1, 0 or 1
+		let wayUntil = 0; // a quick tap still takes a whole step
+		let pull = 0; // how fast the keys walk her now, from -1 to 1
+		let spot = 0; // the scroll position they have reached, with its fraction
+
+		/** Walks along at an even pace for as long as an arrow key is down. */
+		const march = (now: number, dt: number) => {
+			const to = held.length || now < wayUntil ? way : 0;
+			pull += (to - pull) * (1 - Math.exp(-dt * 12));
+			if (!to && Math.abs(pull) < 0.02) pull = 0;
+			if (!pull) return;
+			if (Math.abs(scrollY - spot) > 2) spot = scrollY; // scrolled some other way too
+			const most = document.documentElement.scrollHeight - innerHeight;
+			spot = Math.max(0, Math.min(most, spot + (pull * SPEED * unit * dt) / PACE));
+			// the page scrolls smoothly unless told not to, which would trip her up here
+			scrollTo({ top: spot, behavior: "instant" });
+		};
 
 		const frame = (now: number) => {
-			const dt = Math.min(1 / 30, Math.max(0.001, (now - last) / 1000));
+			const passed = Math.max(0.001, (now - last) / 1000);
+			const dt = Math.min(1 / 30, passed);
 			last = now;
+			march(now, Math.min(0.1, passed)); // as fast on a slow computer
 			const goal = target();
 			const before = x;
 			x = still ? goal : x + (goal - x) * (1 - Math.exp(-dt * 9));
@@ -777,7 +799,6 @@ const Walk = ({ projects, events, children }: Props) => {
 			const here = x + dollAt;
 			// only the polished floors indoors reflect, and only faintly
 			const outside = here < (FRONT + 122 + WALL) * unit;
-			sign.toggleAttribute("data-away", !outside || x < -20 * unit);
 			mirror.style.opacity = outside || (climb > 0 && climb < 1) ? "0" : "0.13";
 
 			let looking = false;
@@ -792,7 +813,7 @@ const Walk = ({ projects, events, children }: Props) => {
 
 			if (!still) {
 				if (speed > 30) {
-					facing = Math.sign(moved);
+					facing = held.length ? way : Math.sign(moved);
 					rest = 0;
 					if (waveUntil < now + 2000) waveUntil = 0;
 				} else rest += dt;
@@ -868,12 +889,28 @@ const Walk = ({ projects, events, children }: Props) => {
 			const t = tilts.find((q) => q.el.contains(e.target as Node));
 			if (t && !still) t.speed += (Math.random() < 0.5 ? -1 : 1) * 42;
 		};
+		const wayOf = (e: KeyboardEvent) => ({ ArrowRight: 1, ArrowLeft: -1 })[e.key];
+		const letGo = () => {
+			held.length = 0;
+			wayUntil = 0;
+		};
 		const key = (e: KeyboardEvent) => {
-			const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-			if (!way || !visible || e.metaKey || e.ctrlKey || e.altKey) return;
-			if (way > 0 && target() >= PACE * (wrap.offsetHeight - innerHeight - garden) - 1) return;
+			// with one of these down, the system may never say that the arrow was let go
+			if (e.metaKey || e.ctrlKey || e.altKey) return letGo();
+			const to = wayOf(e);
+			if (!to || !visible) return;
 			e.preventDefault();
-			scrollBy({ top: way * (e.repeat ? 45 : 130), behavior: e.repeat ? "auto" : "smooth" });
+			if (e.repeat) return;
+			if (!held.includes(to)) held.push(to);
+			way = to;
+			wayUntil = performance.now() + 220;
+			if (!pull) spot = scrollY;
+		};
+		const keyUp = (e: KeyboardEvent) => {
+			const i = held.indexOf(wayOf(e) ?? 0);
+			if (i < 0) return;
+			held.splice(i, 1);
+			if (held.length) way = held[held.length - 1];
 		};
 		// tabbing to a link walks the doll to it
 		const focus = (e: FocusEvent) => {
@@ -887,6 +924,8 @@ const Walk = ({ projects, events, children }: Props) => {
 		world.addEventListener("click", nudge);
 		world.addEventListener("focusin", focus);
 		addEventListener("keydown", key);
+		addEventListener("keyup", keyUp);
+		addEventListener("blur", letGo);
 
 		return () => {
 			cancelAnimationFrame(raf);
@@ -897,6 +936,8 @@ const Walk = ({ projects, events, children }: Props) => {
 			world.removeEventListener("click", nudge);
 			world.removeEventListener("focusin", focus);
 			removeEventListener("keydown", key);
+			removeEventListener("keyup", keyUp);
+			removeEventListener("blur", letGo);
 		};
 	}, []);
 
@@ -995,7 +1036,7 @@ const Walk = ({ projects, events, children }: Props) => {
 						className="font-title absolute left-[calc(var(--u)*7.5)] w-[calc(var(--u)*50)] text-[calc(var(--u)*6.5)] leading-[1] text-wine"
 						style={{ bottom: u(DOLL + 3) }}
 					>
-						Hi, I&apos;m Jane, I love creating creative experiences through web.
+						<Appear>{"Hi, I'm Jane, I love creating creative experiences through web."}</Appear>
 					</h1>
 					<div
 						className="absolute bottom-[calc(var(--u)*-1.5)]"
@@ -1003,6 +1044,7 @@ const Walk = ({ projects, events, children }: Props) => {
 					>
 						<MuseumFront className="h-full w-full overflow-visible" />
 					</div>
+					<Signpost left={58.6} />
 
 					{/* the building, cut open */}
 					<Room from={projectsAt} to={doors[1]} wall="wall-projects" />
@@ -1166,14 +1208,7 @@ const Walk = ({ projects, events, children }: Props) => {
 					/>
 				</div>
 
-				{/* the way to the garden, while on the street */}
-				<a
-					ref={signRef}
-					href="#about"
-					className="plaque font-title absolute bottom-3 left-4 px-4 py-2 text-[18px] leading-tight whitespace-nowrap text-umber transition-[opacity,visibility] duration-300 hover:text-wine data-away:invisible data-away:opacity-0 md:bottom-4 md:left-6 md:text-[20px]"
-				>
-					<span className="inked">← About me</span>
-				</a>
+				<Socials className="absolute bottom-3 left-4 md:bottom-4 md:left-6" />
 				<p className="plaque absolute right-4 bottom-3 px-4 py-2 text-[16px] text-umber md:right-6 md:bottom-4">
 					Scroll to walk<span className="max-md:hidden">, or use the ← → keys</span>
 				</p>

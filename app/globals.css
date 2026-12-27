@@ -93,6 +93,22 @@ html:has(.welcome[open]) {
 	.welcome[open]::backdrop {
 		animation: dim 0.45s ease-out;
 	}
+	/* the greeting, word by word; it waits until the welcome is closed */
+	.appear {
+		display: inline-block;
+		animation: appear 0.9s ease-out backwards;
+	}
+	html:has(.welcome[open]) .appear {
+		opacity: 0;
+		animation: none !important;
+	}
+	@keyframes appear {
+		from {
+			opacity: 0;
+			filter: blur(5px);
+			transform: translateY(0.18em);
+		}
+	}
 	@keyframes welcome {
 		from {
 			opacity: 0;

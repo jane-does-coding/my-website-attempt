@@ -3,6 +3,7 @@ import Image from "next/image";
 import { ABOUT } from "@/app/about";
 import { FONTS } from "@/app/fonts";
 import { EVENTS, type Item, PROJECTS } from "@/app/work";
+import Appear from "@/components/Appear";
 import Doll from "@/components/Doll";
 import Frame from "@/components/Frame";
 import Header from "@/components/Header";
@@ -130,7 +131,7 @@ const Page = () => {
 				<Header on="simple" />
 				<div className="mx-auto w-full max-w-5xl px-5 pt-8 md:px-8 md:pt-14">
 					<h1 className="font-title max-w-[17ch] text-balance text-[36px] leading-none text-wine md:max-w-[24ch] md:text-[56px]">
-						Hi, I&apos;m Jane, I love creating creative experiences through web.
+						<Appear>{"Hi, I'm Jane, I love creating creative experiences through web."}</Appear>
 					</h1>
 				</div>
 			</div>
@@ -142,7 +143,7 @@ const Page = () => {
 							<h3 className="font-title text-[28px] leading-none text-pine">{title}</h3>
 							{text.map((t) => (
 								<p key={t} className="text-pretty">
-									{t.replace("You can try them in Side Explorations", "They're at the end of this page")}
+									{t.replace("my own fonts.", "my own fonts. They're at the end of this page.")}
 								</p>
 							))}
 							{facts && <Facts facts={facts} />}
