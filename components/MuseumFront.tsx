@@ -27,9 +27,6 @@ const MuseumFront = ({ className }: { className?: string }) => (
 		<Banner x={35} href="#events">
 			Events
 		</Banner>
-		<Banner x={93} href="#fonts">
-			Fonts
-		</Banner>
 		<text
 			x={55}
 			y={11.6}

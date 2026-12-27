@@ -22,7 +22,7 @@ export const GARDEN = plus(ARCH, 43);
 
 type Piece = { name: string; left: At; w: number; h: number; bottom?: string };
 
-const Still = ({ name, left, w, h, bottom = u(-3) }: Piece) => (
+export const Still = ({ name, left, w, h, bottom = u(-3) }: Piece) => (
 	<div
 		aria-hidden
 		className="pointer-events-none absolute bg-size-[100%_100%]"

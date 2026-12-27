@@ -1,19 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useRef, useState } from "react";
-import { FONTS } from "@/app/fonts";
+import { useEffect, useId, useRef } from "react";
 import type { Item } from "@/app/work";
 import Doll, { DOLL_HEIGHT, faceDoll, poseDoll, STRIDE } from "@/components/Doll";
-import Garden, { GARDEN } from "@/components/Garden";
+import Garden, { GARDEN, Still } from "@/components/Garden";
 import Frame from "@/components/Frame";
 import MuseumFront from "@/components/MuseumFront";
 import { art, at, type At, plus, u } from "@/components/place";
 
 /**
  * A museum with its front wall taken off. Scrolling walks the doll in from the
- * street, through three rooms (projects, events and a hall of letters) and up a
- * flight of stairs to an empty floor. The page opens on the street; scrolling up
+ * street, through two rooms (projects and events) and up a flight of stairs to an
+ * empty gallery, open to the sky. The page opens on the street; scrolling up
  * from there goes left, into the garden. The scenery is painted, in public/art.
  *
  * Things are placed with two lengths: --u, which shrinks so a framed picture
@@ -38,8 +37,8 @@ const RISE = 64; // from one floor to the next
 const RUN = 112; // length of the flight
 const STEP = 5.6; // depth of one step
 const LANDING = 16; // floor before the first step
-const UPSTAIRS = 250;
-const EYE = 40; // how high above the floor we look from
+const BAY = 44; // from one column of the gallery upstairs to the next
+const UPSTAIRS = BAY * 5 + 8.8;
 
 type Hung = { item: Item; left: At; width: number };
 
@@ -69,11 +68,10 @@ const plan = (projects: Item[], events: Item[]) => {
 		return { item, left, width };
 	});
 
-	const fontsAt = (here = door(here));
-	const hallAt = door(plus(here, 68 + 34 * 4 + 26));
+	const hallAt = door(here);
 	const upstairsAt = plus(hallAt, LANDING + RUN);
 	const end = plus(upstairsAt, UPSTAIRS);
-	return { doors, projectsAt, pictures, eventsAt, banners, fontsAt, hallAt, upstairsAt, end };
+	return { doors, projectsAt, pictures, eventsAt, banners, hallAt, upstairsAt, end };
 };
 
 const Title = ({ left, colour, children }: { left: At; colour: string; children: React.ReactNode }) => (
@@ -152,8 +150,6 @@ const Label = ({ item, left, colour, drop = 0 }: { item: Item; left: At; colour:
 
 /** A brass picture lamp, `lamp` wide; it comes on as the doll walks up. */
 const Light = ({ width, top, lamp }: { width: number; top: number; lamp: number }) => {
-	// two paintings of the light: one spreading over a picture, one down a statue
-	const light = width > 50 ? "light-wide" : "light-tall";
 	return (
 		<div
 			aria-hidden
@@ -163,7 +159,7 @@ const Light = ({ width, top, lamp }: { width: number; top: number; lamp: number 
 		>
 			<div
 				className="absolute inset-0 bg-size-[100%_100%] opacity-0 transition-opacity duration-700 group-data-lit:opacity-100"
-				style={{ backgroundImage: art(light) }}
+				style={{ backgroundImage: art("light-wide") }}
 			/>
 			<Image
 				src="/art/lamp.webp"
@@ -389,41 +385,6 @@ const Bench = ({ left }: { left: At }) => (
 	/>
 );
 
-const LETTERS = "abcdefghijklmnopqrstuvwxyz";
-
-/** A letter as a statue. Pressing it shows the next one. */
-const Statue = ({ index, left }: { index: number; left: At }) => {
-	const { name, font } = FONTS[index];
-	const [letter, setLetter] = useState(0);
-	return (
-		<div className="absolute" style={{ left: at(left), bottom: u(-2), width: u(26) }}>
-			<Light width={34} top={62} lamp={13} />
-			<button
-				type="button"
-				onClick={() => setLetter((letter + 1) % LETTERS.length)}
-				aria-label={`${name}: letter ${LETTERS[letter]}. Show the next letter`}
-				className="relative block w-full cursor-pointer"
-			>
-				<span
-					key={letter}
-					className={`${font.className} statue flex h-[calc(var(--u)*30)] items-end justify-center text-[calc(var(--u)*33)] bg-[url(/art/bronze.webp)] bg-size-[calc(var(--u)*30)] bg-clip-text leading-[0.82] text-transparent drop-shadow-[calc(var(--u)*0.7)_calc(var(--u)*0.5)_0_rgb(60_20_40/.35)]`}
-				>
-					{LETTERS[letter]}
-				</span>
-				<span
-					className="absolute inset-x-0 bottom-0 h-[calc(var(--u)*21.4)] bg-size-[100%_100%]"
-					style={{ backgroundImage: art("plinth") }}
-				/>
-				<span className="block h-[calc(var(--u)*2)]" />
-				<span className="relative mx-auto grid h-[calc(var(--u)*17)] w-[80%] place-items-center">
-					<span className={`${font.className} max-w-[88%] text-[calc(var(--u)*3.6)] leading-none`}>{name}</span>
-				</span>
-				<span className="block h-[calc(var(--u)*2.4)]" />
-			</button>
-		</div>
-	);
-};
-
 const across = (from: At, to: At) =>
 	`calc(var(--u) * ${to[0] - from[0]} + var(--l) * ${to[1] - from[1]})`;
 
@@ -551,7 +512,7 @@ type Swaying = {
 const Leaning = ({ things, slow }: { things: Swaying[]; slow: number }) =>
 	things.map(({ name, layers, x, y = -3, w, h, lean }) => (
 		<div
-			key={name}
+			key={name + x}
 			aria-hidden
 			data-moving
 			className="pointer-events-none absolute"
@@ -634,6 +595,48 @@ const Entrance = ({ left }: { left: At }) => (
 	</div>
 );
 
+// the tops of the trees outside the gallery upstairs
+const TREETOPS = [-10, 58, 126, 194].map((x) => ({
+	name: "tree-low",
+	layers: 2,
+	x,
+	y: -8,
+	w: 86,
+	h: 38,
+	lean: [0.5, 1.1],
+}));
+
+/** The gallery upstairs: a row of arches with nothing in them but the sky. */
+const Gallery = ({ left }: { left: At }) => (
+	<div
+		aria-hidden
+		className="pointer-events-none absolute h-(--h)"
+		style={{ left: at(left), bottom: u(RISE), width: u(UPSTAIRS) }}
+	>
+		<div className="absolute inset-0 overflow-clip">
+			<Leaning things={TREETOPS} slow={7.4} />
+		</div>
+		<div
+			className="absolute inset-x-0 bg-size-[calc(var(--u)*44)_calc(var(--u)*122)] bg-bottom-left"
+			style={{ top: u(39), bottom: u(-3), backgroundImage: art("arcade-1") }}
+		/>
+		<div
+			className="absolute inset-x-0 top-0 bg-size-[calc(var(--u)*44)_100%]"
+			style={{ height: u(40), backgroundImage: art("arcade-0") }}
+		/>
+		{/* plain wall over the end of an arch that would start behind the stairs */}
+		<div
+			className="absolute left-0 overflow-clip"
+			style={{ top: u(14.2), width: u(2.8), height: u(22.6) }}
+		>
+			<div
+				className="absolute h-[calc(var(--u)*40)] w-[calc(var(--u)*44)] bg-size-[100%_100%]"
+				style={{ left: u(-3), top: u(-14.2), backgroundImage: art("arcade-0") }}
+			/>
+		</div>
+	</div>
+);
+
 type Props = { projects: Item[]; events: Item[]; children: React.ReactNode };
 
 /** The quickest the doll steps, in radians of its stride a second. */
@@ -648,15 +651,14 @@ const Walk = ({ projects, events, children }: Props) => {
 	const frontRef = useRef<HTMLDivElement>(null);
 	const stairsRef = useRef<HTMLDivElement>(null);
 	const upperFloorRef = useRef<HTMLDivElement>(null);
-	const upperEdgeRef = useRef<HTMLDivElement>(null);
-	const upperThingsRef = useRef<HTMLDivElement>(null);
+	const tilesRef = useRef<HTMLDivElement>(null);
 	const signRef = useRef<HTMLAnchorElement>(null);
 	const flipRef = useRef<HTMLButtonElement>(null);
 	const dollRef = useRef<SVGSVGElement>(null);
 	const mirrorRef = useRef<HTMLDivElement>(null);
 	const mirrorDollRef = useRef<SVGSVGElement>(null);
 
-	const { doors, projectsAt, pictures, eventsAt, banners, fontsAt, hallAt, upstairsAt, end } =
+	const { doors, projectsAt, pictures, eventsAt, banners, hallAt, upstairsAt, end } =
 		plan(projects, events);
 	/** How far to scroll to have a place at the left of the window. */
 	const anchor = ([a, l]: At) => ({ top: `calc((${at(plus(GARDEN, a, l))}) / ${PACE})` });
@@ -670,8 +672,7 @@ const Walk = ({ projects, events, children }: Props) => {
 		const front = frontRef.current!;
 		const stairs = stairsRef.current!;
 		const upperFloor = upperFloorRef.current!;
-		const upperEdge = upperEdgeRef.current!;
-		const upperThings = upperThingsRef.current!;
+		const tiles = tilesRef.current!;
 		const sign = signRef.current!;
 		const flip = flipRef.current!;
 		const mirror = mirrorRef.current!;
@@ -737,13 +738,10 @@ const Walk = ({ projects, events, children }: Props) => {
 			world.style.transform = `translate3d(${-x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
 			front.style.transform = world.style.transform;
 			floor.style.transform = `translate3d(${-x.toFixed(1)}px,0,0)`;
-			// a floor looks deeper the higher above it we are
-			ground.style.transform = `translateY(${y.toFixed(1)}px) scaleY(${(1 + y / (EYE * unit)).toFixed(4)})`;
-			const above = Math.max(0, 1 - ((1 - climb) * RISE) / EYE);
-			upperFloor.style.transform = `scaleY(${above.toFixed(4)})`;
-			upperFloor.style.perspectiveOrigin = `${(x + innerWidth / 2 - stairsAt - RUN * unit).toFixed(1)}px ${(-EYE * unit).toFixed(1)}px`;
-			upperEdge.style.transform = `translateY(${(above * ground.offsetHeight).toFixed(1)}px)`;
-			upperThings.style.transform = `translateY(${((above - 1) * 5 * unit).toFixed(1)}px)`;
+			ground.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
+			const along = (x - stairsAt - RUN * unit).toFixed(1);
+			upperFloor.style.transform = `translate3d(${along}px,0,0)`;
+			tiles.style.transform = `translate3d(${-along}px,0,0)`;
 			return climb;
 		};
 		x = target();
@@ -913,7 +911,6 @@ const Walk = ({ projects, events, children }: Props) => {
 			<span ref={homeRef} id="home" className="absolute" style={anchor([0, 0])} />
 			<span id="projects" className="absolute" style={anchor(plus(projectsAt, -4))} />
 			<span id="events" className="absolute" style={anchor(plus(eventsAt, -4))} />
-			<span id="fonts" className="absolute" style={anchor(plus(fontsAt, -4))} />
 
 			<div className="sticky top-0 h-svh overflow-clip">
 				<Sky />
@@ -921,7 +918,7 @@ const Walk = ({ projects, events, children }: Props) => {
 				<div
 					ref={groundRef}
 					aria-hidden
-					className="absolute inset-x-0 bottom-0 h-(--ground) origin-top overflow-clip bg-[#5a2024] [perspective-origin:50%_calc(var(--u)*-40)] [perspective:calc(var(--u)*100)]"
+					className="absolute inset-x-0 bottom-0 h-(--ground) overflow-clip bg-[#5a2024] will-change-transform [perspective-origin:50%_calc(var(--u)*-40)] [perspective:calc(var(--u)*100)]"
 				>
 					<div className="absolute top-0 -left-[60%] h-[calc(var(--u)*60)] w-[220%] origin-top rotate-x-90 transform-3d">
 						<div ref={floorRef} className="absolute inset-0">
@@ -930,8 +927,8 @@ const Walk = ({ projects, events, children }: Props) => {
 									// from a little further than the garden goes, as the tilt shows more of it
 									["street", [-GARDEN[0] - 60, -GARDEN[1]], projectsAt],
 									["red", projectsAt, eventsAt],
-									["wood", eventsAt, fontsAt],
-									["parquet", fontsAt, end],
+									["wood", eventsAt, hallAt],
+									["parquet", hallAt, end],
 								] as [string, At, At][]
 							).map(([name, from, to]) => (
 								<div
@@ -1010,11 +1007,9 @@ const Walk = ({ projects, events, children }: Props) => {
 					{/* the building, cut open */}
 					<Room from={projectsAt} to={doors[1]} wall="wall-projects" />
 					<Room from={eventsAt} to={doors[2]} wall="wall-events" />
-					<Room from={fontsAt} to={doors[3]} wall="wall-fonts" />
 					<Breeze from={projectsAt} to={doors[1]} wall="shade-projects" />
 					<Breeze from={eventsAt} to={doors[2]} wall="shade-events" />
-					<Breeze from={fontsAt} to={doors[3]} wall="shade-fonts" />
-					<Ceiling from={doors[0]} to={doors[3]} />
+					<Ceiling from={doors[0]} to={doors[2]} />
 
 					{/* the stairs, and the floor they lead to */}
 					<div
@@ -1035,53 +1030,45 @@ const Walk = ({ projects, events, children }: Props) => {
 					/>
 					<div
 						aria-hidden
-						className="absolute bottom-0 bg-[#6b3a3c] bg-size-[calc(var(--u)*150)_calc(var(--u)*122)] bg-bottom-left bg-blend-multiply"
-						style={{
-							left: at(upstairsAt),
-							width: u(UPSTAIRS),
-							height: u(RISE),
-							backgroundImage: art("wall-fonts"),
-						}}
+						className="absolute bottom-0 bg-linear-to-b from-[#3a1622] to-[#5c2a2c]"
+						style={{ left: at(upstairsAt), width: u(UPSTAIRS), height: u(RISE) }}
 					/>
+					<Gallery left={upstairsAt} />
+					<Ceiling from={doors[2]} to={end} up={RISE} />
 					<div
 						aria-hidden
-						className="absolute h-(--h) bg-size-[100%_calc(var(--u)*122)] bg-bottom-left"
-						style={{
-							left: at(upstairsAt),
-							bottom: u(RISE),
-							width: u(UPSTAIRS),
-							backgroundImage: art("upstairs"),
-						}}
-					/>
-					<Ceiling from={doors[3]} to={end} up={RISE} />
-					<div
-						ref={upperFloorRef}
-						aria-hidden
-						className="absolute h-(--ground) origin-top overflow-clip [perspective:calc(var(--u)*100)]"
+						className="absolute h-(--ground) overflow-clip"
 						style={{
 							left: at(upstairsAt),
 							bottom: `calc(${u(RISE)} - var(--ground))`,
 							width: u(UPSTAIRS),
 						}}
 					>
+						{/* kept still in front of the window, like the floors below, while its tiles go by */}
 						<div
-							className="absolute top-0 h-[calc(var(--u)*60)] origin-top rotate-x-90 bg-size-[calc(var(--u)*250)_calc(var(--u)*60)]"
-							style={{
-								left: u(-60),
-								width: u(UPSTAIRS + 60),
-								backgroundImage: art("floor-upstairs"),
-								backgroundPosition: `${u(60)} 0`,
-							}}
-						/>
-						<div className="absolute inset-x-0 top-0 h-[calc(var(--u)*5)] bg-linear-to-b from-[#3a0f22]/50 to-transparent" />
+							ref={upperFloorRef}
+							className="absolute inset-y-0 left-0 w-screen will-change-transform [perspective-origin:50%_calc(var(--u)*-40)] [perspective:calc(var(--u)*100)]"
+						>
+							<div className="absolute top-0 -left-[60%] h-[calc(var(--u)*60)] w-[220%] origin-top rotate-x-90 transform-3d">
+								<div
+									ref={tilesRef}
+									className="absolute inset-y-0 bg-size-[calc(var(--u)*132)_100%] will-change-transform"
+									style={{
+										left: `calc(${100 * (0.6 / 2.2)}% - ${u(BAY * 3)})`,
+										width: u(UPSTAIRS + BAY * 6),
+										backgroundImage: art("floor-terrace"),
+									}}
+								/>
+							</div>
+						</div>
+						<div className="absolute inset-x-0 top-0 h-[calc(var(--u)*5)] bg-linear-to-b from-[#3a0f22]/45 to-transparent" />
 					</div>
 					<div
-						ref={upperEdgeRef}
 						aria-hidden
 						className="absolute h-[calc(var(--u)*5)] bg-size-[calc(var(--u)*150)_100%]"
 						style={{
 							left: at(upstairsAt),
-							bottom: u(RISE - 5),
+							bottom: `calc(${u(RISE - 5)} - var(--ground))`,
 							width: u(UPSTAIRS),
 							backgroundImage: art("cornice"),
 						}}
@@ -1095,17 +1082,10 @@ const Walk = ({ projects, events, children }: Props) => {
 						className="absolute h-[calc(var(--u)*76)] w-[calc(var(--u)*116)] max-w-none"
 						style={{ left: at(plus(hallAt, LANDING - 2)), bottom: u(-11) }}
 					/>
-					<div ref={upperThingsRef} className="absolute inset-0">
-						<Image
-							src="/art/things.webp"
-							alt="An empty gallery upstairs, with an armchair, an easel, plants and a sleeping cat"
-							width={3000}
-							height={864}
-							unoptimized
-							className="absolute h-[calc(var(--u)*72)] w-[calc(var(--u)*250)] max-w-none"
-							style={{ left: at(upstairsAt), bottom: u(RISE - 9) }}
-						/>
-					</div>
+					<Still name="garden-bench" left={plus(upstairsAt, BAY * 2 + 12.4)} w={36} h={24} bottom={u(RISE - 4)} />
+					<Still name="garden-pot" left={plus(upstairsAt, BAY * 4 + 20.4)} w={12} h={11} bottom={u(RISE - 2.4)} />
+					<Still name="geranium-0" left={plus(upstairsAt, BAY * 4 + 15.4)} w={22} h={20} bottom={u(RISE + 3.6)} />
+					<Still name="geranium-1" left={plus(upstairsAt, BAY * 4 + 15.4)} w={22} h={20} bottom={u(RISE + 3.6)} />
 
 					{doors.map((door, i) => i > 0 && (
 						<div
@@ -1116,10 +1096,10 @@ const Walk = ({ projects, events, children }: Props) => {
 								left: at(door),
 								width: u(WALL),
 								// the last one also closes off the stairwell above the roof
-								height: i === 3 ? `calc(var(--h) + ${u(RISE)})` : "var(--h)",
-								backgroundImage: i === 3 ? `${art("door")}, ${art("door")}` : art("door"),
+								height: i === 2 ? `calc(var(--h) + ${u(RISE)})` : "var(--h)",
+								backgroundImage: i === 2 ? `${art("door")}, ${art("door")}` : art("door"),
 								backgroundRepeat: "no-repeat",
-								backgroundPosition: i === 3 ? `bottom, 0 calc(100% - ${u(72)})` : "bottom",
+								backgroundPosition: i === 2 ? `bottom, 0 calc(100% - ${u(72)})` : "bottom",
 							}}
 						/>
 					))}
@@ -1144,12 +1124,6 @@ const Walk = ({ projects, events, children }: Props) => {
 							<Label item={b.item} left={plus(b.left, b.width + 6)} colour="text-plum" drop={DROP} />
 							<Salon item={b.item} left={plus(b.left, b.width + 14, 1)} />
 						</div>
-					))}
-
-					<Title left={fontsAt} colour="text-pine">Fonts I&apos;ve made</Title>
-					<Bench left={plus(fontsAt, 20)} />
-					{FONTS.map(({ name }, i) => (
-						<Statue key={name} index={i} left={plus(fontsAt, 68 + i * 34)} />
 					))}
 				</div>
 

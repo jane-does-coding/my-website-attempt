@@ -11,7 +11,7 @@ export const ABOUT: Card[] = [
 		title: "Who I am",
 		text: [
 			"I'm Jane, a creative developer, UI/UX designer and engineer in the USA.",
-			"I also make my own fonts. They're on show at the end of the museum.",
+			"I also make my own fonts. You can try them in Side Explorations.",
 		],
 	},
 	{

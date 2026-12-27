@@ -142,7 +142,7 @@ const Page = () => {
 							<h3 className="font-title text-[28px] leading-none text-pine">{title}</h3>
 							{text.map((t) => (
 								<p key={t} className="text-pretty">
-									{t.replace("at the end of the museum", "at the end of this page")}
+									{t.replace("You can try them in Side Explorations", "They're at the end of this page")}
 								</p>
 							))}
 							{facts && <Facts facts={facts} />}

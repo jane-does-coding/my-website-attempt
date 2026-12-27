@@ -1,35 +1,35 @@
 import type { Ref } from "react";
 
-/** The puppet from Scruples, cut into pieces that turn about their joints. */
+/** A small painted figure with a big head, in pieces that turn about their joints. */
 
 const PIECES = {
-	head: [336, 24, 449, 441],
-	headBack: [336, 24, 449, 441],
-	body: [297, 400, 437, 622],
-	armBackUpper: [630, 469, 262, 129],
-	armBackLower: [823, 264, 175, 284],
-	armFrontUpper: [251, 509, 227, 174],
-	armFrontLower: [27, 615, 291, 244],
-	thigh: [579, 905, 157, 257],
-	shin: [630, 1065, 275, 417],
+	hairBack: [220, 260, 640, 490],
+	head: [190, 10, 660, 620],
+	headBack: [190, 10, 660, 750],
+	body: [380, 570, 330, 510],
+	bodyBack: [380, 570, 330, 510],
+	armUpper: [375, 630, 135, 250],
+	armLower: [375, 760, 135, 260],
+	thigh: [375, 890, 210, 410],
+	shin: [350, 1120, 265, 345],
+	shoe: [370, 1375, 310, 118],
 } as const;
 
 const JOINTS = {
-	head: [548, 450],
-	shoulderBack: [672, 550],
-	elbowBack: [857, 507],
-	shoulderFront: [436, 552],
-	elbowFront: [285, 643],
-	hip: [635, 960],
-	knee: [682, 1106],
+	head: [540, 615],
+	// both arms and both legs are the same drawing, at the front one's place
+	shoulder: [441, 696],
+	elbow: [441, 820],
+	hip: [478, 985],
+	knee: [478, 1195],
+	ankle: [478, 1410],
 } as const;
 
-// the same leg is used twice, so both feet point the way the doll walks
-const LEG_BACK = 0;
-const LEG_FRONT = -165;
-const LEG_LENGTH = 515;
+const ARM_BACK = 202;
+const LEG_BACK = 124;
+const LEG_LENGTH = 490;
 /** How far a leg swings each way, in degrees. */
-const SWING = 20;
+const SWING = 17;
 
 export type Pose = {
 	/** Where the doll is in its stride, in radians. */
@@ -49,18 +49,24 @@ const angles = ({ phase, walk, wave, time }: Pose) => {
 	const swing = Math.sin(phase) * walk;
 	// the knee bends and straightens without a sudden start or stop
 	const lift = (p: number) => ((1 + Math.cos(p)) / 2) ** 2 * 32 * walk;
-	const hipBack = 15 - SWING * swing;
-	const hipFront = 15 + SWING * swing;
+	const hipBack = -2.5 * (1 - walk) - SWING * swing;
+	const hipFront = 2.5 * (1 - walk) + SWING * swing;
+	const kneeBack = lift(phase);
+	const kneeFront = lift(phase + Math.PI);
 	return {
 		hipBack,
 		hipFront,
-		kneeBack: -9 + lift(phase),
-		kneeFront: -9 + lift(phase + Math.PI),
-		shoulderBack: mix(82 + 17 * swing, 0, wave),
-		elbowBack: mix(60 - 14 * walk, Math.sin(time * 9) * 16, wave),
-		shoulderFront: -42 - 18 * swing,
-		elbowFront: -12 - 10 * walk,
-		head: Math.sin(phase * 2 - 0.6) * 0.6 * walk + Math.sin(time * 1.3) * 1.2 - wave * 4,
+		kneeBack,
+		kneeFront,
+		// the feet stay closer to flat than the legs do
+		ankleBack: -0.75 * (hipBack + kneeBack),
+		ankleFront: -0.75 * (hipFront + kneeFront),
+		// each elbow bends a little more as its arm comes forward
+		shoulderBack: mix(-9 + 15 * swing, -82, wave),
+		elbowBack: mix(-4 - 7 * walk + 7 * swing, -52 + Math.sin(time * 9) * 14, wave),
+		shoulderFront: 11 - 15 * swing,
+		elbowFront: -4 - 7 * walk - 7 * swing,
+		head: Math.sin(phase * 2 - 0.6) * 0.6 * walk + Math.sin(time * 1.3) * 1 - wave * 3,
 		sink: 0.6 * LEG_LENGTH * (1 - Math.cos((SWING * swing * Math.PI) / 180)),
 	};
 };
@@ -73,14 +79,16 @@ const transforms = (pose: Pose): Record<string, string> => {
 	return {
 		all: `translate(0 ${a.sink.toFixed(2)})`,
 		head: turn(a.head, JOINTS.head),
-		shoulderBack: turn(a.shoulderBack, JOINTS.shoulderBack),
-		elbowBack: turn(a.elbowBack, JOINTS.elbowBack),
-		shoulderFront: turn(a.shoulderFront, JOINTS.shoulderFront),
-		elbowFront: turn(a.elbowFront, JOINTS.elbowFront),
+		shoulderBack: turn(a.shoulderBack, JOINTS.shoulder),
+		elbowBack: turn(a.elbowBack, JOINTS.elbow),
+		shoulderFront: turn(a.shoulderFront, JOINTS.shoulder),
+		elbowFront: turn(a.elbowFront, JOINTS.elbow),
 		hipBack: turn(a.hipBack, JOINTS.hip),
 		kneeBack: turn(a.kneeBack, JOINTS.knee),
+		ankleBack: turn(a.ankleBack, JOINTS.ankle),
 		hipFront: turn(a.hipFront, JOINTS.hip),
 		kneeFront: turn(a.kneeFront, JOINTS.knee),
+		ankleFront: turn(a.ankleFront, JOINTS.ankle),
 	};
 };
 
@@ -90,7 +98,7 @@ export const poseDoll = (svg: SVGSVGElement, pose: Pose) => {
 		g.setAttribute("transform", next[g.dataset.joint!]);
 };
 
-/** Shows the doll's face, or the back of its head. */
+/** Shows the character from the front, or from behind. */
 export const faceDoll = (svg: SVGSVGElement, view: "front" | "back") => {
 	for (const g of svg.querySelectorAll<SVGGElement>("[data-view]"))
 		g.setAttribute("display", g.dataset.view === view ? "inline" : "none");
@@ -103,26 +111,53 @@ export const DOLL_HEIGHT = 1480;
 
 const START = transforms({ phase: 0, walk: 0, wave: 1, time: 0 });
 
-const Piece = ({ name }: { name: keyof typeof PIECES }) => {
-	const [x, y, width, height] = PIECES[name];
-	return <image href={`/art/doll/${name}.webp`} x={x} y={y} width={width} height={height} />;
-};
-
 const Joint = ({ name, children }: { name: string; children: React.ReactNode }) => (
 	<g data-joint={name} transform={START[name]}>
 		{children}
 	</g>
 );
 
-const Leg = ({ side, shift }: { side: "Back" | "Front"; shift: number }) => (
-	<g transform={`translate(${shift} 0)`}>
+const Piece = ({ name }: { name: keyof typeof PIECES }) => {
+	const [x, y, width, height] = PIECES[name];
+	return <image href={`/art/doll/${name}.webp`} x={x} y={y} width={width} height={height} />;
+};
+
+/** Pegged like a puppet: the lower half has a round end and sits on top of the upper one. */
+const Leg = ({ side }: { side: "Back" | "Front" }) => (
+	<g transform={side === "Back" ? `translate(${LEG_BACK} 0)` : undefined}>
 		<Joint name={`hip${side}`}>
 			<Piece name="thigh" />
 			<Joint name={`knee${side}`}>
+				<Joint name={`ankle${side}`}>
+					<Piece name="shoe" />
+				</Joint>
 				<Piece name="shin" />
 			</Joint>
 		</Joint>
 	</g>
+);
+
+const Arm = ({ side }: { side: "Back" | "Front" }) => (
+	<g transform={side === "Back" ? `translate(${ARM_BACK} 0)` : undefined}>
+		<Joint name={`shoulder${side}`}>
+			<Piece name="armUpper" />
+			<Joint name={`elbow${side}`}>
+				<Piece name="armLower" />
+			</Joint>
+		</Joint>
+	</g>
+);
+
+/** Painted twice: `name` from the front, and the same from behind. */
+const Turning = ({ name }: { name: "head" | "body" }) => (
+	<>
+		<g data-view="front">
+			<Piece name={name} />
+		</g>
+		<g data-view="back" display="none">
+			<Piece name={`${name}Back`} />
+		</g>
+	</>
 );
 
 type Props = { ref?: Ref<SVGSVGElement>; className?: string; style?: React.CSSProperties };
@@ -130,28 +165,16 @@ type Props = { ref?: Ref<SVGSVGElement>; className?: string; style?: React.CSSPr
 const Doll = ({ ref, className, style }: Props) => (
 	<svg ref={ref} style={style} viewBox={`40 0 1000 ${DOLL_HEIGHT}`} aria-hidden className={className}>
 		<Joint name="all">
-			<Joint name="shoulderBack">
-				<Piece name="armBackUpper" />
-				<Joint name="elbowBack">
-					<Piece name="armBackLower" />
-				</Joint>
-			</Joint>
-			<Leg side="Back" shift={LEG_BACK} />
-			<Leg side="Front" shift={LEG_FRONT} />
-			<Piece name="body" />
 			<Joint name="head">
-				<g data-view="front">
-					<Piece name="head" />
-				</g>
-				<g data-view="back" display="none">
-					<Piece name="headBack" />
-				</g>
+				<Piece name="hairBack" />
 			</Joint>
-			<Joint name="shoulderFront">
-				<Piece name="armFrontUpper" />
-				<Joint name="elbowFront">
-					<Piece name="armFrontLower" />
-				</Joint>
+			<Arm side="Back" />
+			<Leg side="Back" />
+			<Leg side="Front" />
+			<Turning name="body" />
+			<Arm side="Front" />
+			<Joint name="head">
+				<Turning name="head" />
 			</Joint>
 		</Joint>
 	</svg>
