@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Alegreya, Almendra } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+
+const ui = Alegreya({ subsets: ["latin"], variable: "--font-ui" });
+const title = Almendra({ subsets: ["latin"], weight: "400", variable: "--font-almendra" });
 
 export const metadata: Metadata = {
 	title: "Jenny Simaka",
@@ -17,6 +21,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
 	width: "device-width",
 	initialScale: 1,
+	themeColor: "#f1f1ef",
 };
 
 export default function RootLayout({
@@ -25,7 +30,7 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang="en">
+		<html lang="en" data-scroll-behavior="smooth" className={`${ui.variable} ${title.variable}`}>
 			<body>
 				{children}
 				<Analytics />
